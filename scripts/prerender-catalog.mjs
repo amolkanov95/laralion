@@ -23,7 +23,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // Фактический адрес сайта. При привязке домена laralion.ru заменить здесь
 // и в <head> index.html, sitemap.xml, robots.txt (см. спеку, раздел «Домен»).
-const ORIGIN = 'https://amolkanov95.github.io/laralion';
+const ORIGIN = 'https://laralion.duckdns.org';
 
 const data = JSON.parse(readFileSync(join(ROOT, 'products.json'), 'utf8'));
 const products = (Array.isArray(data.products) ? data.products : [])

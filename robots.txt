@@ -26,4 +26,4 @@ User-agent: CCBot
 Allow: /
 Disallow: /admin/
 
-Sitemap: https://amolkanov95.github.io/laralion/sitemap.xml
+Sitemap: https://laralion.duckdns.org/sitemap.xml
