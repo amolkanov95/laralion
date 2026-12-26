@@ -130,12 +130,16 @@ collections:
         - name: desktop
           label: Фото для компьютера
           widget: image
+          media_folder: /images
+          public_folder: /images
         - name: desktopAlt
           label: Описание фото
           widget: string
         - name: mobile
           label: Фото для телефона
           widget: image
+          media_folder: /images
+          public_folder: /images
         - name: first
           label: Заголовок, строка 1
           widget: string
@@ -199,6 +203,8 @@ collections:
         - name: photo
           label: Фотография
           widget: image
+          media_folder: /images/story
+          public_folder: /images/story
         - name: photoAlt
           label: Описание фото
           widget: string
@@ -222,6 +228,8 @@ collections:
         - name: photo
           label: Фотография
           widget: image
+          media_folder: /images/story
+          public_folder: /images/story
         - name: photoAlt
           label: Описание фото
           widget: string
@@ -245,6 +253,8 @@ collections:
         - name: photo
           label: Фотография
           widget: image
+          media_folder: /images/story
+          public_folder: /images/story
         - name: photoAlt
           label: Описание фото
           widget: string
@@ -282,6 +292,8 @@ collections:
         - name: photo
           label: Фотография
           widget: image
+          media_folder: /images
+          public_folder: /images
         - name: photoAlt
           label: Описание фото
           widget: string
@@ -323,12 +335,16 @@ collections:
         - name: bag
           label: Шопер
           widget: image
+          media_folder: /images/packaging
+          public_folder: /images/packaging
         - name: bagAlt
           label: Описание фото
           widget: string
         - name: box
           label: Коробка
           widget: image
+          media_folder: /images/packaging
+          public_folder: /images/packaging
         - name: boxAlt
           label: Описание фото
           widget: string
@@ -466,9 +482,13 @@ collections:
       - name: logo
         label: Логотип (квадрат, прозрачный фон)
         widget: image
+        media_folder: /images
+        public_folder: /images
       - name: share
         label: Изображение для социальных сетей
         widget: image
+        media_folder: /images
+        public_folder: /images
         hint: Рекомендуется 1200 × 630.
       - name: width
         label: Ширина изображения, пиксели
