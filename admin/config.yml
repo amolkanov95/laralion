@@ -3,7 +3,7 @@
 # Backend: GitHub (вход в /admin через GitHub-аккаунт).
 # OAuth-вход обслуживает Cloudflare Worker (эндпоинты /api/auth и /api/callback),
 # поэтому админка работает без Netlify.
-# Источник данных: products.json (один файл со списком товаров).
+# Каталог хранится в products.json, остальные разделы в content/*.json.
 # ============================================
 
 backend:
@@ -20,6 +20,12 @@ backend:
 media_folder: "collections"
 # Как путь к изображению подставляется в products.json и на сайт
 public_folder: "/collections"
+
+# Для загружаемых изображений используются имена без пробелов.
+slug:
+  encoding: ascii
+  clean_accents: true
+  sanitize_replacement: "-"
 
 # Русская локализация интерфейса редактора
 locale: "ru"
@@ -104,7 +110,376 @@ collections:
                 widget: "object"
                 hint: "Пустое поле → на сайте отобразится «Скоро в продаже»."
                 fields:
-                  - { name: "ozon", label: "Ozon", widget: "string", required: false }
-                  - { name: "avito", label: "Avito", widget: "string", required: false }
-                  - { name: "vk", label: "VK", widget: "string", required: false }
+                  - { name: "ozon", label: "Ozon", widget: "string", required: false, pattern: ['^$|^https://([a-zA-Z0-9-]+\.)*ozon\.(ru|com)(/[^\s\\]*)?$', 'Укажите полную HTTPS-ссылку на Ozon'] }
+                  - { name: "avito", label: "Avito", widget: "string", required: false, pattern: ['^$|^https://([a-zA-Z0-9-]+\.)*avito\.ru(/[^\s\\]*)?$', 'Укажите полную HTTPS-ссылку на Avito'] }
+                  - { name: "vk", label: "VK", widget: "string", required: false, pattern: ['^$|^https://([a-zA-Z0-9-]+\.)*vk\.(ru|com)(/[^\s\\]*)?$', 'Укажите полную HTTPS-ссылку на VK'] }
               - { name: "published", label: "Опубликован (показывать на сайте)", widget: "boolean", default: true }
+
+  - name: home
+    label: Главная страница
+    files:
+    - name: home
+      label: Блоки страницы
+      file: content/home.json
+      fields:
+      - name: hero
+        label: Главный баннер
+        widget: object
+        collapsed: true
+        fields:
+        - name: desktop
+          label: Фото для компьютера
+          widget: image
+        - name: desktopAlt
+          label: Описание фото
+          widget: string
+        - name: mobile
+          label: Фото для телефона
+          widget: image
+        - name: first
+          label: Заголовок, строка 1
+          widget: string
+        - name: second
+          label: Заголовок, строка 2
+          widget: string
+        - name: summary
+          label: Описание
+          widget: text
+        - name: button
+          label: Надпись на кнопке
+          widget: string
+      - name: benefits
+        label: Преимущества
+        widget: object
+        collapsed: true
+        fields:
+        - name: title
+          label: Заголовок
+          widget: string
+        - name: title1
+          label: Преимущество 1
+          widget: string
+        - name: body1
+          label: Описание 1
+          widget: text
+        - name: title2
+          label: Преимущество 2
+          widget: string
+        - name: body2
+          label: Описание 2
+          widget: text
+        - name: title3
+          label: Преимущество 3
+          widget: string
+        - name: body3
+          label: Описание 3
+          widget: text
+        - name: title4
+          label: Преимущество 4
+          widget: string
+        - name: body4
+          label: Описание 4
+          widget: text
+      - name: story
+        label: История мастерской
+        widget: object
+        collapsed: true
+        fields:
+        - name: intro
+          label: Надзаголовок
+          widget: string
+        - name: title
+          label: Заголовок
+          widget: string
+      - name: step1
+        label: История, часть 1
+        widget: object
+        collapsed: true
+        fields:
+        - name: photo
+          label: Фотография
+          widget: image
+        - name: photoAlt
+          label: Описание фото
+          widget: string
+        - name: tab
+          label: Вкладка на телефоне
+          widget: string
+        - name: label
+          label: Название шага
+          widget: string
+        - name: title
+          label: Заголовок
+          widget: string
+        - name: body
+          label: Текст
+          widget: text
+      - name: step2
+        label: История, часть 2
+        widget: object
+        collapsed: true
+        fields:
+        - name: photo
+          label: Фотография
+          widget: image
+        - name: photoAlt
+          label: Описание фото
+          widget: string
+        - name: tab
+          label: Вкладка на телефоне
+          widget: string
+        - name: label
+          label: Название шага
+          widget: string
+        - name: title
+          label: Заголовок
+          widget: string
+        - name: body
+          label: Текст
+          widget: text
+      - name: step3
+        label: История, часть 3
+        widget: object
+        collapsed: true
+        fields:
+        - name: photo
+          label: Фотография
+          widget: image
+        - name: photoAlt
+          label: Описание фото
+          widget: string
+        - name: tab
+          label: Вкладка на телефоне
+          widget: string
+        - name: label
+          label: Название шага
+          widget: string
+        - name: title
+          label: Заголовок
+          widget: string
+        - name: body
+          label: Текст
+          widget: text
+      - name: catalog
+        label: Заголовок каталога
+        widget: object
+        collapsed: true
+        fields:
+        - name: first
+          label: Строка 1
+          widget: string
+        - name: second
+          label: Строка 2
+          widget: string
+        - name: empty
+          label: Пустая категория
+          widget: string
+      - name: about
+        label: О бренде
+        widget: object
+        collapsed: true
+        fields:
+        - name: photo
+          label: Фотография
+          widget: image
+        - name: photoAlt
+          label: Описание фото
+          widget: string
+        - name: subtitle
+          label: Подзаголовок
+          widget: string
+        - name: body
+          label: Описание
+          widget: text
+        - name: first
+          label: Преимущество 1
+          widget: string
+        - name: second
+          label: Преимущество 2
+          widget: string
+        - name: third
+          label: Преимущество 3
+          widget: string
+        - name: button
+          label: Надпись на кнопке
+          widget: string
+      - name: gift
+        label: Подарочная упаковка
+        widget: object
+        collapsed: true
+        fields:
+        - name: title
+          label: Заголовок
+          widget: string
+        - name: subtitle
+          label: Подзаголовок
+          widget: string
+        - name: body
+          label: Описание
+          widget: text
+        - name: note
+          label: Примечание
+          widget: text
+        - name: bag
+          label: Шопер
+          widget: image
+        - name: bagAlt
+          label: Описание фото
+          widget: string
+        - name: box
+          label: Коробка
+          widget: image
+        - name: boxAlt
+          label: Описание фото
+          widget: string
+      - name: tagline
+        label: Слоган в подвале
+        widget: string
+  - name: contacts
+    label: Контакты и социальные сети
+    files:
+    - name: contacts
+      label: Контакты и ссылки
+      file: content/contacts.json
+      fields:
+      - name: title
+        label: Заголовок
+        widget: string
+      - name: location
+        label: Заголовок адреса
+        widget: string
+      - name: platforms
+        label: Заголовок площадок
+        widget: string
+      - name: postal
+        label: Индекс
+        widget: string
+      - name: city
+        label: Город
+        widget: string
+      - name: district
+        label: Район
+        widget: string
+        required: false
+      - name: street
+        label: Улица, дом и офис
+        widget: string
+      - name: floor
+        label: Этаж
+        widget: string
+        required: false
+      - name: opens
+        label: Открытие в будни (ЧЧ:ММ)
+        widget: string
+        pattern: ['^([01][0-9]|2[0-3]):[0-5][0-9]$', 'Пример 09:00']
+      - name: closes
+        label: Закрытие в будни (ЧЧ:ММ)
+        widget: string
+        pattern: ['^([01][0-9]|2[0-3]):[0-5][0-9]$', 'Пример 18:00']
+      - name: weekend
+        label: Выходные
+        widget: string
+      - name: phone
+        label: Телефон
+        widget: string
+        pattern: ['^(\+7|8)([ ()-]*[0-9]){10}[ ()-]*$', 'Начните с +7 или 8 и укажите 10 цифр номера']
+      - name: email
+        label: Электронная почта
+        widget: string
+        pattern: ['^[^\s@<>?&#]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$', 'Проверьте электронную почту']
+      - name: map
+        label: Яндекс Карты
+        widget: string
+        pattern: ['^https://([a-zA-Z0-9-]+\.)*(yandex\.(ru|com)|ya\.ru)(/[^\s\\]*)?$', 'Укажите полную HTTPS-ссылку на Яндекс Карты']
+      - name: vk
+        label: Сообщество VK
+        widget: string
+        pattern: ['^https://([a-zA-Z0-9-]+\.)*vk\.(ru|com)(/[^\s\\]*)?$', 'Укажите полную HTTPS-ссылку на VK']
+      - name: headerVk
+        label: VK в шапке
+        widget: string
+        pattern: ['^$|^https://([a-zA-Z0-9-]+\.)*vk\.(ru|com)(/[^\s\\]*)?$', 'Укажите полную HTTPS-ссылку на VK']
+        required: false
+        hint: Очистите, чтобы использовать общую ссылку VK.
+      - name: ozon
+        label: Магазин Ozon
+        widget: string
+        pattern: ['^https://([a-zA-Z0-9-]+\.)*ozon\.(ru|com)(/[^\s\\]*)?$', 'Укажите полную HTTPS-ссылку на Ozon']
+      - name: avito
+        label: Магазин Avito
+        widget: string
+        pattern: ['^https://([a-zA-Z0-9-]+\.)*avito\.ru(/[^\s\\]*)?$', 'Укажите полную HTTPS-ссылку на Avito']
+  - name: faq
+    label: Вопросы и ответы
+    files:
+    - name: faq
+      label: Список вопросов
+      file: content/faq.json
+      fields:
+      - name: title
+        label: Заголовок
+        widget: string
+      - name: items
+        label: Вопросы
+        widget: list
+        min: 1
+        collapsed: true
+        summary: '{{fields.question}}'
+        fields:
+        - name: question
+          label: Вопрос
+          widget: string
+        - name: answer
+          label: Ответ
+          widget: text
+  - name: settings
+    label: Настройки сайта
+    files:
+    - name: settings
+      label: Название, логотип и SEO
+      file: content/settings.json
+      fields:
+      - name: name
+        label: Название сайта
+        widget: string
+      - name: title
+        label: Заголовок вкладки
+        widget: string
+      - name: description
+        label: SEO-описание
+        widget: text
+      - name: keywords
+        label: Ключевые слова
+        widget: string
+      - name: socialTitle
+        label: Заголовок для социальных сетей
+        widget: string
+      - name: socialDescription
+        label: Описание для социальных сетей
+        widget: text
+      - name: alt
+        label: Описание изображения
+        widget: string
+      - name: twitterDescription
+        label: Описание Twitter
+        widget: text
+      - name: logo
+        label: Логотип (квадрат, прозрачный фон)
+        widget: image
+      - name: share
+        label: Изображение для социальных сетей
+        widget: image
+        hint: Рекомендуется 1200 × 630.
+      - name: width
+        label: Ширина изображения, пиксели
+        widget: number
+        min: 1
+        value_type: int
+      - name: height
+        label: Высота изображения, пиксели
+        widget: number
+        min: 1
+        value_type: int
+      - name: appDescription
+        label: Описание веб-приложения
+        widget: text

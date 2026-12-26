@@ -92,5 +92,24 @@
                 </article>`;
     };
 
-    return { cardHTML };
+
+    // Одинаковая проверка при сборке и при открытии товара из свежего JSON.
+    const hosts = {
+        ozon: ['ozon.ru', 'ozon.com'],
+        avito: ['avito.ru'],
+        vk: ['vk.ru', 'vk.com']
+    };
+    function allowedLink(value, domains) {
+        if (typeof value !== 'string' || !/^https:\/\//i.test(value) || /[\x00-\x20\x7f\\]/.test(value)) return false;
+        try {
+            const url = new URL(value);
+            return !url.port && !url.username && !url.password && domains.some(
+                domain => url.hostname === domain || url.hostname.endsWith('.' + domain)
+            );
+        } catch {
+            return false;
+        }
+    }
+
+    return { cardHTML, hosts, allowedLink };
 }));

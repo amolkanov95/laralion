@@ -4,7 +4,8 @@
 // два OAuth-эндпоинта для входа в Decap CMS:
 //   /api/auth     — старт входа через GitHub
 //   /api/callback — обмен кода на токен и возврат его в окно Decap
-// Заменяет вход через Netlify: админка работает на домене Worker.
+// ADMIN_ORIGIN — точный HTTPS origin редактора без пути и завершающего слеша.
+// Указать отдельно, даже если админка и Worker опубликованы на одном домене.
 //
 // Секреты задаются в настройках Worker (Cloudflare → Settings →
 // Variables and Secrets):
@@ -14,8 +15,9 @@
 export default {
     async fetch(request, env) {
         const url = new URL(request.url);
-        if (url.pathname === '/api/auth') return handleAuth(request, env, url);
-        if (url.pathname === '/api/callback') return handleCallback(request, env, url);
+        if (url.pathname === '/api/auth' || url.pathname === '/api/callback') {
+            return handleOAuth(request, env, url);
+        }
         // Всё остальное — статический сайт (HTML/CSS/JS/изображения).
         // Заголовки безопасности (Слой 2) добавляем только к статике;
         // ответы /api/* не трогаем — у callback свой инлайн-скрипт.
@@ -46,44 +48,76 @@ function withSecurityHeaders(response, url) {
     });
 }
 
-// Старт GitHub OAuth: редирект на страницу авторизации GitHub.
-// redirect_uri вычисляется из домена запроса, поэтому к домену не привязан.
-async function handleAuth(request, env, url) {
+const STATE_COOKIE = '__Host-oauth_state';
+
+function stateCookie(state) {
+    return `${STATE_COOKIE}=${state}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${state ? 600 : 0};`;
+}
+
+function oauthResponse(status, body, extraHeaders = {}) {
+    return new Response(body, {
+        status,
+        headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'Referrer-Policy': 'no-referrer',
+            'X-Content-Type-Options': 'nosniff',
+            'X-Frame-Options': 'DENY',
+            'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+            ...extraHeaders,
+        },
+    });
+}
+
+// Never infer the editor's origin from headers or query parameters.
+function validOrigin(value) {
     try {
-        const state = crypto.randomUUID();
-        const authUrl = new URL('https://github.com/login/oauth/authorize');
-        authUrl.searchParams.set('client_id', env.GITHUB_CLIENT_ID);
-        authUrl.searchParams.set('redirect_uri', `${url.origin}/api/callback`);
-        // repo,user — права на запись в репозиторий (нужно Decap для коммитов).
-        authUrl.searchParams.set('scope', 'repo,user');
-        authUrl.searchParams.set('state', state);
-        // CSRF-защита: тот же state кладём в HttpOnly-cookie и сверяем в callback.
-        // 302 (не 301): редирект не должен кэшироваться, иначе cookie не переустановится.
-        return new Response(null, {
-            status: 302,
-            headers: {
-                'Location': authUrl.toString(),
-                'Set-Cookie': `oauth_state=${state}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600`,
-            },
-        });
-    } catch (error) {
-        return new Response(`Ошибка авторизации: ${error.message}`, { status: 500 });
+        const url = new URL(value);
+        return url.protocol === 'https:' && url.origin === value && !url.hostname.includes('*');
+    } catch {
+        return false;
     }
 }
 
-// Callback: обмен code на access_token и возврат его в окно Decap.
-async function handleCallback(request, env, url) {
-    try {
-        // CSRF-проверка: state из query (его вернул GitHub) должен совпасть с cookie.
-        const stateParam = url.searchParams.get('state');
-        const cookieState = readCookie(request, 'oauth_state');
-        if (!stateParam || !cookieState || stateParam !== cookieState) {
-            return new Response('Ошибка авторизации: неверный state (CSRF).', { status: 400 });
-        }
+async function handleOAuth(request, env, url) {
+    if (request.method !== 'GET') return oauthResponse(405, 'Method not allowed', { Allow: 'GET' });
+    if (url.protocol !== 'https:' || !validOrigin(env.ADMIN_ORIGIN)
+        || !env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) {
+        return oauthResponse(503, 'Вход временно недоступен.');
+    }
 
-        const code = url.searchParams.get('code');
+    const redirectURI = url.origin + '/api/callback';
+    if (url.pathname === '/api/auth') {
+        const state = crypto.randomUUID();
+        const authUrl = new URL('https://github.com/login/oauth/authorize');
+        authUrl.search = new URLSearchParams({
+            client_id: env.GITHUB_CLIENT_ID,
+            redirect_uri: redirectURI,
+            scope: 'public_repo',
+            state,
+        });
+        return oauthResponse(302, null, {
+            Location: authUrl.toString(),
+            'Set-Cookie': stateCookie(state),
+        });
+    }
+
+    const params = url.searchParams;
+    const state = params.get('state');
+    const cookies = (request.headers.get('Cookie') || '').split(';')
+        .map(part => part.trim()).filter(part => part.startsWith(STATE_COOKIE + '='));
+    if (!state || params.getAll('state').length !== 1 || cookies.length !== 1
+        || cookies[0] !== STATE_COOKIE + '=' + state) {
+        return oauthResponse(400, 'Не удалось подтвердить сеанс. Начните вход заново.');
+    }
+
+    const fail = () => popup(env.ADMIN_ORIGIN, null);
+    const code = params.get('code');
+    if (params.has('error') || !code || params.getAll('code').length !== 1) return fail();
+    try {
         const response = await fetch('https://github.com/login/oauth/access_token', {
             method: 'POST',
+            redirect: 'error',
             headers: {
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
@@ -92,53 +126,53 @@ async function handleCallback(request, env, url) {
             body: JSON.stringify({
                 client_id: env.GITHUB_CLIENT_ID,
                 client_secret: env.GITHUB_CLIENT_SECRET,
+                redirect_uri: redirectURI,
                 code,
             }),
         });
-
+        if (!response.ok) return fail();
         const result = await response.json();
-
-        // Очистить state-cookie независимо от исхода обмена.
-        const clearCookie = 'oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0';
-
-        if (result.error) {
-            return new Response(renderBody('error', result), {
-                status: 401,
-                headers: { 'Content-Type': 'text/html', 'Set-Cookie': clearCookie },
-            });
+        if (result?.error || typeof result?.access_token !== 'string' || !result.access_token.trim()) {
+            return fail();
         }
-
-        const content = { token: result.access_token, provider: 'github' };
-        return new Response(renderBody('success', content), {
-            status: 200,
-            headers: { 'Content-Type': 'text/html', 'Set-Cookie': clearCookie },
-        });
-    } catch (error) {
-        return new Response(`Ошибка callback: ${error.message}`, { status: 500 });
+        return popup(env.ADMIN_ORIGIN, result.access_token);
+    } catch {
+        return fail();
     }
 }
 
-// Прочитать значение cookie из заголовка запроса.
-function readCookie(request, name) {
-    const header = request.headers.get('Cookie') || '';
-    const match = header.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
-    return match ? match[1] : null;
+// Encode the entire string as a JavaScript literal, never as inline HTML.
+function literal(value) {
+    return JSON.stringify(value).replace(/</g, '\\u003c')
+        .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 }
 
-// HTML, который отдаётся во всплывающее окно: устанавливает связь с открывшим
-// окном (Decap) и передаёт результат по протоколу Decap.
-function renderBody(status, content) {
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"><script>
-  (function() {
-    function receiveMessage(e) {
-      window.opener.postMessage(
-        'authorization:github:${status}:${JSON.stringify(content)}',
-        e.origin
-      );
-      window.removeEventListener('message', receiveMessage, false);
+function popup(origin, token) {
+    const nonce = crypto.randomUUID();
+    const status = token ? 'success' : 'error';
+    const data = token ? { token, provider: 'github' } : { message: 'Не удалось выполнить вход.' };
+    const message = 'authorization:github:' + status + ':' + JSON.stringify(data);
+    const body = `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">
+<title>Вход в Decap CMS</title></head><body>
+<p>Если окно не закрылось, вернитесь в редактор и повторите вход.</p>
+<script nonce="${nonce}">
+(() => {
+    const editor = window.opener;
+    if (!editor || editor.closed) return;
+    const origin = ${literal(origin)};
+    const handshake = 'authorizing:github';
+    function receive(event) {
+        if (event.origin !== origin || event.source !== editor || event.data !== handshake) return;
+        window.removeEventListener('message', receive);
+        editor.postMessage(${literal(message)}, origin);
     }
-    window.addEventListener('message', receiveMessage, false);
-    window.opener.postMessage('authorizing:github', '*');
-  })();
-</script></head><body></body></html>`;
+    window.addEventListener('message', receive);
+    editor.postMessage(handshake, origin);
+})();
+</script></body></html>`;
+    return oauthResponse(token ? 200 : 401, body, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; script-src 'nonce-" + nonce + "'",
+        'Set-Cookie': stateCookie(''),
+    });
 }

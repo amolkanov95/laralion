@@ -314,7 +314,12 @@ function createModalHTML(productId, product, startColor = 0) {
     // Поля могут отсутствовать, если товар заполнен в CMS частично:
     // Decap опускает пустые опциональные поля (например, links без ссылок).
     // Подставляем безопасные значения, чтобы окно открывалось в любом случае.
-    const links = product.links || {};
+    const links = {};
+    const { hosts, allowedLink } = window.CardTemplate;
+    for (const [key, domains] of Object.entries(hosts)) {
+        const value = product.links?.[key];
+        if (allowedLink(value, domains)) links[key] = value;
+    }
     const colors = Array.isArray(product.colors) ? product.colors : [];
 
     // Слайдер строится из галереи стартового цвета (или общих фото для товара без цветов).

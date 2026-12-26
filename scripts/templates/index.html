@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Безопасность (Слой 1: работает на любом хостинге, включая GitHub Pages) -->
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="description" content="{{settings.description}}">
+    <meta name="keywords" content="{{settings.keywords}}">
+    <meta name="author" content="{{settings.name}}">
+    <title>{{settings.title}}</title>
+    <!-- При привязке домена laralion.ru вернуть его в canonical/og/JSON-LD, sitemap.xml, robots.txt и ORIGIN пре-рендера -->
+    <link rel="canonical" href="https://laralion.duckdns.org/">
+
+    <!-- Favicon и иконки -->
+    <link rel="icon" href="./favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="./images/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="./images/favicon/favicon-16x16.png">
+    <link rel="apple-touch-icon" href="./images/favicon/apple-touch-icon.png">
+    <link rel="manifest" href="./site.webmanifest">
+
+    <!-- Open Graph для социальных сетей -->
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:title" content="{{settings.socialTitle}}">
+    <meta property="og:description" content="{{settings.socialDescription}}">
+    <meta property="og:url" content="https://laralion.duckdns.org/">
+    <meta property="og:image" content="{{shareURL}}">
+    <meta property="og:image:type" content="{{shareType}}">
+    <meta property="og:image:width" content="{{width}}">
+    <meta property="og:image:height" content="{{height}}">
+    <meta property="og:image:alt" content="{{settings.alt}}">
+    <meta property="og:site_name" content="{{settings.name}}">
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{settings.socialTitle}}">
+    <meta name="twitter:description" content="{{settings.twitterDescription}}">
+    <meta name="twitter:image" content="{{shareURL}}">
+
+    <!-- Preload критических ресурсов (адаптивно по ширине экрана) -->
+    <link rel="preload" as="image" type="{{desktopType}}" href=".{{home.hero.desktop}}" media="(min-width: 769px)">
+    <link rel="preload" as="image" type="{{mobileType}}" href=".{{home.hero.mobile}}" media="(max-width: 768px)">
+    <!-- Два начертания первого экрана: каллиграфия бренда и кириллица заголовков.
+         Стартуют сразу, не дожидаясь разбора CSS — иначе золотой текст
+         несколько секунд показывается запасным шрифтом. -->
+    <link rel="preload" as="font" type="font/woff2" href="./fonts/greatvibes-latin.woff2" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="./fonts/ebgaramond-cyrillic.woff2" crossorigin>
+
+    <!-- Шрифты — локальные копии Google Fonts (см. css/fonts.css) -->
+    <link rel="stylesheet" href="./css/fonts.css">
+
+    <!-- Подключение CSS-модулей -->
+    <link rel="stylesheet" href="./css/variables.css">
+    <link rel="stylesheet" href="./css/base.css">
+    <link rel="stylesheet" href="./css/header.css">
+    <link rel="stylesheet" href="./css/hero.css">
+    <link rel="stylesheet" href="./css/quality.css">
+    <link rel="stylesheet" href="./css/collections.css">
+    <link rel="stylesheet" href="./css/modal.css">
+    <link rel="stylesheet" href="./css/lightbox.css">
+    <link rel="stylesheet" href="./css/about.css">
+    <link rel="stylesheet" href="./css/story.css">
+    <link rel="stylesheet" href="./css/gifting.css">
+    <link rel="stylesheet" href="./css/faq.css">
+    <link rel="stylesheet" href="./css/contacts.css">
+    <link rel="stylesheet" href="./css/footer.css">
+    <link rel="stylesheet" href="./css/animations.css">
+    <link rel="stylesheet" href="./css/mobile-fixes.css">
+
+    <!-- Структурированные данные: организация (LocalBusiness / HomeGoodsStore) -->
+    <script type="application/ld+json">
+{{storeJSON}}
+    </script>
+
+    <!-- Структурированные данные: FAQ (тексты = видимой секции #faq) -->
+    <script type="application/ld+json">
+{{faqJSON}}
+    </script>
+
+    <!-- Статический JSON-LD каталога — генерируется scripts/prerender-catalog.mjs, руками не править -->
+    <!-- prerender:jsonld:start --><!-- prerender:jsonld:end -->
+</head>
+<body>
+
+    <!-- ПРИЁМ 12: прелоадер-вуаль (снимается из awwwards-effects.js) -->
+    <div class="preloader" id="preloader" aria-hidden="true" role="presentation">
+        <div class="pl-inner">
+            <div class="pl-brand">{{settings.name}}</div>
+            <div class="pl-sub">Эстетика в доме</div>
+        </div>
+    </div>
+    <!-- Failsafe прелоадера вынесен в отдельный файл ради строгой CSP (script-src 'self') -->
+    <script src="./js/preloader-failsafe.js"></script>
+
+    <!-- ============================================
+         ШАПКА САЙТА (HEADER)
+    ============================================ -->
+    <header>
+        <!-- Логотип слева -->
+        <span class="header-logo-wrap">
+            <img src=".{{settings.logo}}" alt="{{settings.name}}" class="header-logo" width="400" height="400">
+        </span>
+
+        <!-- Навигационное меню по центру -->
+        <nav aria-label="Основная навигация">
+            <ul class="header-nav">
+                <li><a href="#collections">Каталог</a></li>
+                <li><a href="#about">О нас</a></li>
+                <li><a href="#contacts">Контакты</a></li>
+            </ul>
+        </nav>
+
+        <!-- Кнопка ВКонтакте справа (десктоп) -->
+        <a href="{{contacts.headerVk}}" target="_blank" rel="noopener" class="header-cta">
+            <span>ВКонтакте</span>
+        </a>
+
+        <!-- Кнопка вызова меню (мобильные) -->
+        <button class="header-burger" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mobile-menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+    </header>
+
+    <!-- ============================================
+         ПОЛНОЭКРАННОЕ МОБИЛЬНОЕ МЕНЮ
+    ============================================ -->
+    <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+        <button class="mobile-menu-close" type="button" aria-label="Закрыть меню"></button>
+        <nav class="mobile-menu-nav" aria-label="Мобильное меню">
+            <a href="#collections">Каталог</a>
+            <a href="#about">О нас</a>
+            <a href="#contacts">Контакты</a>
+        </nav>
+    </div>
+
+    <!-- ============================================
+         HERO-БЛОК (ПЕРВЫЙ ЭКРАН)
+    ============================================ -->
+    <main>
+    <section id="hero">
+        <!-- Фоновое изображение (адаптивная подмена: десктоп / мобайл) -->
+        <picture class="hero-bg" data-px="0.18">
+            <source media="(max-width: 768px)" type="{{mobileType}}" srcset=".{{home.hero.mobile}}">
+            <img src=".{{home.hero.desktop}}" alt="{{home.hero.desktopAlt}}" loading="eager">
+        </picture>
+
+        <!-- Полупрозрачный оверлей -->
+        <div class="hero-overlay"></div>
+
+        <!-- Контентная область -->
+        <div class="hero-content" data-px="-0.10">
+            <!-- Фирменная каллиграфическая надпись -->
+            <div class="hero-brand kinetic-title">
+                <span class="line-mask"><span class="line-inner">{{settings.name}}</span></span>
+            </div>
+
+            <!-- Основной заголовок -->
+            <h1 class="hero-title kinetic-title">
+                <span class="line-mask"><span class="line-inner">{{home.hero.first}}</span></span>
+                <span class="line-mask"><span class="line-inner">{{home.hero.second}}</span></span>
+            </h1>
+
+            <!-- Золотой разделитель -->
+            <div class="hero-divider"></div>
+
+            <!-- Подзаголовок -->
+            <p class="hero-subtitle">
+                {{home.hero.summary}}
+            </p>
+
+            <!-- Кнопка CTA -->
+            <a href="#collections" class="hero-cta" data-magnetic>
+                <span class="m-label">
+                    <span>{{home.hero.button}}</span>
+                    <span>→</span>
+                </span>
+            </a>
+        </div>
+    </section>
+
+    <!-- ============================================
+         БЛОК ПРЕИМУЩЕСТВ (QUALITY)
+    ============================================ -->
+    <section id="quality">
+        <div class="quality-container">
+            <!-- Заголовок секции -->
+            <h2 class="section-title kinetic-title">
+                <span class="line-mask"><span class="line-inner">{{home.benefits.title}}</span></span>
+            </h2>
+            <div class="gold-divider"></div>
+
+            <!-- Bento-сетка из 4 преимуществ: 01 и 04 укрупнены (span 2).
+                 Иконки — линейные inline-SVG (стили и анимации в quality.css) -->
+            <ul class="quality-grid" role="list">
+                <!-- 01: Варёный хлопок (укрупнённая) -->
+                <li class="quality-card quality-card--wide">
+                    <span class="quality-num" aria-hidden="true">01</span>
+                    <span class="quality-icon-wrap" aria-hidden="true">
+                        <svg class="quality-icon icon-cotton" viewBox="0 0 48 48" focusable="false">
+                            <circle cx="24" cy="12" r="7"/>
+                            <circle cx="16" cy="18" r="7"/>
+                            <circle cx="32" cy="18" r="7"/>
+                            <path class="accent" d="M24 25c0 7-2 11-4 16"/>
+                            <path class="accent" d="M22 34c4-3 8-2 11 1"/>
+                        </svg>
+                    </span>
+                    <div class="quality-content">
+                        <h3 class="quality-title">{{home.benefits.title1}}</h3>
+                        <p class="quality-description">{{home.benefits.body1}}</p>
+                    </div>
+                </li>
+
+                <!-- 02: Ручная работа -->
+                <li class="quality-card">
+                    <span class="quality-num" aria-hidden="true">02</span>
+                    <span class="quality-icon-wrap" aria-hidden="true">
+                        <svg class="quality-icon icon-stitch" viewBox="0 0 48 48" focusable="false">
+                            <path d="M15 33 L33 15"/>
+                            <ellipse cx="31" cy="17" rx="2.2" ry="3.4" transform="rotate(45 31 17)"/>
+                            <path class="accent thread" d="M8 40 C14 46 26 44 32 36 C36 31 38 26 37 21"/>
+                        </svg>
+                    </span>
+                    <div class="quality-content">
+                        <h3 class="quality-title">{{home.benefits.title2}}</h3>
+                        <p class="quality-description">{{home.benefits.body2}}</p>
+                    </div>
+                </li>
+
+                <!-- 03: Гипоаллергенные материалы -->
+                <li class="quality-card">
+                    <span class="quality-num" aria-hidden="true">03</span>
+                    <span class="quality-icon-wrap" aria-hidden="true">
+                        <svg class="quality-icon icon-leaf" viewBox="0 0 48 48" focusable="false">
+                            <path d="M24 6 C37 14 38 30 24 42 C10 30 11 14 24 6 Z"/>
+                            <path class="accent vein" d="M24 13 L24 36 M24 20 C20 21 18 23 17 26 M24 24 C28 25 30 27 31 30"/>
+                        </svg>
+                    </span>
+                    <div class="quality-content">
+                        <h3 class="quality-title">{{home.benefits.title3}}</h3>
+                        <p class="quality-description">{{home.benefits.body3}}</p>
+                    </div>
+                </li>
+
+                <!-- 04: Подарочная упаковка (укрупнённая) -->
+                <li class="quality-card quality-card--wide">
+                    <span class="quality-num" aria-hidden="true">04</span>
+                    <span class="quality-icon-wrap" aria-hidden="true">
+                        <svg class="quality-icon icon-box" viewBox="0 0 48 48" focusable="false">
+                            <rect x="13" y="22" width="22" height="17" rx="1.5"/>
+                            <path class="accent" d="M24 22 L24 39"/>
+                            <g class="lid">
+                                <rect x="10" y="16" width="28" height="6" rx="1"/>
+                                <path class="accent" d="M24 16 C20 10 15 11 16 14 C17 16 21 16 24 16 C27 16 31 16 32 14 C33 11 28 10 24 16 Z"/>
+                            </g>
+                        </svg>
+                    </span>
+                    <div class="quality-content">
+                        <h3 class="quality-title">{{home.benefits.title4}}</h3>
+                        <p class="quality-description">{{home.benefits.body4}}</p>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ============================================
+         БЛОК STORY — «Тепло варёного хлопка»
+    ============================================ -->
+    <section id="story" aria-labelledby="story-heading">
+        <div class="story-container">
+            <div class="story-head">
+                <p class="story-eyebrow">{{home.story.intro}}</p>
+                <h2 id="story-heading" class="story-title kinetic-title">
+                    <span class="line-mask"><span class="line-inner">{{home.story.title}}</span></span>
+                </h2>
+                <div class="gold-divider gold-divider--draw"></div>
+            </div>
+
+            <div class="story-grid">
+                <!-- Закреплённое фото (десктоп) -->
+                <div class="story-media">
+                    <div class="story-frame is-active" data-frame="0">
+                        <img src=".{{home.step1.photo}}" alt="{{home.step1.photoAlt}}"
+                             width="1200" height="1600" loading="lazy">
+                    </div>
+                    <div class="story-frame" data-frame="1">
+                        <img src=".{{home.step2.photo}}" alt="{{home.step2.photoAlt}}"
+                             width="1200" height="1600" loading="lazy">
+                    </div>
+                    <div class="story-frame" data-frame="2">
+                        <img src=".{{home.step3.photo}}" alt="{{home.step3.photoAlt}}"
+                             width="1200" height="1600" loading="lazy">
+                    </div>
+                    <span class="story-badge" id="storyBadge">Шаг 1 / 3</span>
+                </div>
+
+                <!-- Вкладки-главы (только мобайл ≤768px): тап переключает кадр
+                     в .story-media и текстовую панель шага. На десктопе скрыты —
+                     там кадры сменяет прокрутка (scroll-animations.js). -->
+                <div class="story-tabs" role="tablist" aria-label="Шаги рассказа">
+                    <button type="button" class="story-tab is-active" role="tab" aria-selected="true" data-step-tab="0">01 · {{home.step1.tab}}</button>
+                    <button type="button" class="story-tab" role="tab" aria-selected="false" data-step-tab="1">02 · {{home.step2.tab}}</button>
+                    <button type="button" class="story-tab" role="tab" aria-selected="false" data-step-tab="2">03 · {{home.step3.tab}}</button>
+                </div>
+
+                <!-- Текстовые шаги. На мобайле — панели вкладок (видна .is-current);
+                     фото шагам не нужны: кадры показывает .story-media -->
+                <div class="story-steps">
+                    <article class="story-step is-current" data-step="0">
+                        <div class="story-step-inner">
+                            <p class="story-num">01 — {{home.step1.label}}</p>
+                            <h3>{{home.step1.title}}</h3>
+                            <p>{{home.step1.body}}</p>
+                        </div>
+                    </article>
+                    <article class="story-step" data-step="1">
+                        <div class="story-step-inner">
+                            <p class="story-num">02 — {{home.step2.label}}</p>
+                            <h3>{{home.step2.title}}</h3>
+                            <p>{{home.step2.body}}</p>
+                        </div>
+                    </article>
+                    <article class="story-step" data-step="2">
+                        <div class="story-step-inner">
+                            <p class="story-num">03 — {{home.step3.label}}</p>
+                            <h3>{{home.step3.title}}</h3>
+                            <p>{{home.step3.body}}</p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         БЛОК КОЛЛЕКЦИЙ (COLLECTIONS)
+    ============================================ -->
+    <section id="collections">
+        <div class="collections-container">
+            <!-- Заголовок секции -->
+            <h2 class="section-title kinetic-title">
+                <span class="line-mask"><span class="line-inner">{{home.catalog.first}}</span></span>
+                <span class="line-mask"><span class="line-inner">{{home.catalog.second}}</span></span>
+            </h2>
+            <div class="gold-divider"></div>
+
+            <!-- Линейка вкладок-фильтров по категориям -->
+            <div class="catalog-filters" role="group" aria-label="Фильтр каталога по категориям">
+                <button type="button" class="catalog-filter is-active" data-filter="all" aria-pressed="true">Все</button>
+                <button type="button" class="catalog-filter" data-filter="bedding" aria-pressed="false">Постельное бельё</button>
+                <button type="button" class="catalog-filter" data-filter="kitchen" aria-pressed="false">Кухонный текстиль</button>
+                <button type="button" class="catalog-filter" data-filter="fabrics" aria-pressed="false">Ткани</button>
+            </div>
+
+            <!-- Слайдер каталога: десктоп — transform-дорожка со стрелками,
+                 мобильный — нативный scroll-snap свайп. Трек .collections-grid
+                 рендерится из js/products.js через js/catalog-render.js -->
+            <div class="catalog-slider">
+                <button type="button" class="catalog-arrow catalog-arrow--prev" aria-label="Предыдущие товары" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <div class="catalog-viewport">
+                    <div class="collections-grid"><!-- prerender:cards:start --><!-- prerender:cards:end --></div>
+                </div>
+                <button type="button" class="catalog-arrow catalog-arrow--next" aria-label="Следующие товары" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+            </div>
+
+            <!-- Заглушка для пустых категорий -->
+            <div class="catalog-empty" hidden>
+                <p class="catalog-empty-text">{{home.catalog.empty}}</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         БЛОК "О НАС" (ABOUT)
+    ============================================ -->
+    <section id="about">
+        <div class="about-container">
+            <div class="about-content">
+                <!-- Левая колонка: Фото -->
+                <div class="about-image-wrapper">
+                    <img src=".{{home.about.photo}}" alt="{{home.about.photoAlt}}" class="about-image" data-px-photo="0.08" loading="lazy">
+                </div>
+
+                <!-- Правая колонка: Текст -->
+                <div class="about-text">
+                    <h2 class="about-title kinetic-title">
+                        <span class="line-mask"><span class="line-inner">{{settings.name}}</span></span>
+                    </h2>
+                    <p class="about-subtitle">{{home.about.subtitle}}</p>
+                    <div class="gold-divider" style="margin: 1.5rem auto;"></div>
+
+                    <p class="about-description">
+                        {{home.about.body}}
+                    </p>
+
+                    <!-- 3 пункта с линейными SVG-иконками (стили в about.css) -->
+                    <div class="about-features">
+                        <div class="about-feature">
+                            <svg class="about-feature-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                                <circle cx="24" cy="12" r="7"/>
+                                <circle cx="16" cy="18" r="7"/>
+                                <circle cx="32" cy="18" r="7"/>
+                                <path class="accent" d="M24 25c0 7-2 11-4 16"/>
+                                <path class="accent" d="M22 34c4-3 8-2 11 1"/>
+                            </svg>
+                            <p>{{home.about.first}}</p>
+                        </div>
+                        <div class="about-feature">
+                            <svg class="about-feature-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                                <path d="M17.5 32.5 L36 8"/>
+                                <path d="M30.5 32.5 L12 8"/>
+                                <circle class="pivot" cx="24" cy="24" r="1.5"/>
+                                <circle class="accent" cx="14.5" cy="37" r="5"/>
+                                <circle class="accent" cx="33.5" cy="37" r="5"/>
+                            </svg>
+                            <p>{{home.about.second}}</p>
+                        </div>
+                        <div class="about-feature">
+                            <svg class="about-feature-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                                <rect x="13" y="22" width="22" height="17" rx="1.5"/>
+                                <path class="accent" d="M24 22 L24 39"/>
+                                <rect x="10" y="16" width="28" height="6" rx="1"/>
+                                <path class="accent" d="M24 16 C20 10 15 11 16 14 C17 16 21 16 24 16 C27 16 31 16 32 14 C33 11 28 10 24 16 Z"/>
+                            </svg>
+                            <p>{{home.about.third}}</p>
+                        </div>
+                    </div>
+
+                    <a href="#contacts" class="btn" data-magnetic>
+                        <span class="m-label">
+                            <span>{{home.about.button}}</span>
+                            <span>→</span>
+                        </span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         БЛОК "ИСКУССТВО ДАРИТЬ" (GIFTING)
+    ============================================ -->
+    <section id="gifting">
+        <div class="gifting-container">
+            <div class="gifting-content">
+                <!-- Левая колонка: Текст -->
+                <div class="gifting-text">
+                    <h2 class="gifting-title kinetic-title">
+                        <span class="line-mask"><span class="line-inner">{{home.gift.title}}</span></span>
+                    </h2>
+                    <p class="gifting-subtitle">{{home.gift.subtitle}}</p>
+                    <div class="gold-divider" style="margin: 1.5rem auto;"></div>
+
+                    <p class="gifting-description">
+                        {{home.gift.body}}
+                    </p>
+
+                    <p class="gifting-note">
+                        {{home.gift.note}}
+                    </p>
+                </div>
+
+                <!-- Правая колонка: Многослойный коллаж -->
+                <div class="gifting-collage">
+                    <!-- Базовый слой (анкер): шопер, квадрат 1:1 -->
+                    <img src=".{{home.gift.bag}}" alt="{{home.gift.bagAlt}}" class="gifting-image gifting-base" width="1200" height="1200" loading="lazy">
+                    <!-- Накладной слой: коробка, квадрат 1:1, перекрывает левый нижний угол -->
+                    <img src=".{{home.gift.box}}" alt="{{home.gift.boxAlt}}" class="gifting-image gifting-overlay" width="1200" height="1200" loading="lazy">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         БЛОК FAQ (ВОПРОСЫ И ОТВЕТЫ)
+    ============================================ -->
+    <section id="faq" aria-labelledby="faq-heading">
+        <div class="faq-container">
+            <h2 class="section-title kinetic-title" id="faq-heading">
+                <span class="line-mask"><span class="line-inner">{{faq.title}}</span></span>
+            </h2>
+            <div class="gold-divider"></div>
+
+            <div class="faq-list">
+{{faqHTML}}
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         БЛОК КОНТАКТОВ (CONTACTS)
+    ============================================ -->
+    <section id="contacts">
+        <div class="contacts-container">
+            <h2 class="section-title kinetic-title">
+                <span class="line-mask"><span class="line-inner">{{contacts.title}}</span></span>
+            </h2>
+            <div class="gold-divider"></div>
+
+            <div class="contacts-content">
+                <!-- Левая колонка: Где нас найти -->
+                <div class="contacts-location">
+                    <h3 class="contacts-subtitle">{{contacts.location}}</h3>
+
+                    <div class="contact-item">
+                        <strong>Адрес:</strong>
+                        <p>{{addressTop}},<br>{{addressBottom}}</p>
+                    </div>
+
+                    <div class="contact-item">
+                        <strong>Режим работы:</strong>
+                        <p>Пн-Пт: с {{startTime}} до {{endTime}}<br>Сб-Вс: {{contacts.weekend}}</p>
+                    </div>
+
+                    <div class="contact-item">
+                        <strong>Телефон:</strong>
+                        <p><a href="tel:{{telephone}}">{{contacts.phone}}</a></p>
+                    </div>
+
+                    <div class="contact-item">
+                        <strong>Email:</strong>
+                        <p><a href="mailto:{{contacts.email}}">{{contacts.email}}</a></p>
+                    </div>
+
+                    <a href="{{contacts.map}}" target="_blank" rel="noopener" class="btn" data-magnetic>
+                        <span class="m-label">
+                            <span>Открыть на карте</span>
+                            <span>→</span>
+                        </span>
+                    </a>
+                </div>
+
+                <!-- Правая колонка: Онлайн-платформы -->
+                <div class="contacts-online">
+                    <h3 class="contacts-subtitle">{{contacts.platforms}}</h3>
+
+                    <div class="marketplace-links">
+                        <a href="{{contacts.ozon}}" target="_blank" rel="noopener" class="marketplace-link">
+                            <span>Ozon</span>
+                            <span>Перейти в наш магазин →</span>
+                        </a>
+
+                        <a href="{{contacts.avito}}" target="_blank" rel="noopener" class="marketplace-link">
+                            <span>Avito</span>
+                            <span>Перейти в наш магазин →</span>
+                        </a>
+
+                        <a href="{{contacts.vk}}" target="_blank" rel="noopener" class="marketplace-link">
+                            <span>VK</span>
+                            <span>Перейти на нашу страницу →</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    </main>
+
+    <!-- ============================================
+         FOOTER (ПОДВАЛ)
+    ============================================ -->
+    <footer>
+        <!-- Нижний ряд: Логотип и реквизиты -->
+        <div class="footer-bottom">
+            <div class="footer-logo">
+                <span class="footer-star">✦</span>
+                <span class="footer-brand">{{settings.name}}</span>
+                <span class="footer-tagline">{{home.tagline}}</span>
+                <span class="footer-star">✦</span>
+            </div>
+
+            <div class="footer-legal">
+                <p>&copy; 2026 {{settings.name}}. Все права защищены.</p>
+                <p>ИП Молканова Л.Л. | ИНН 760200896208 | ОГРНИП 305760201100153</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ПРИЁМ 15: кнопка «вверх» с кольцом прогресса (логика: awwwards-effects.js) -->
+    <button class="to-top" id="toTop" type="button" aria-label="Наверх" title="Наверх">
+        <span class="bg"></span>
+        <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
+            <circle class="ring-track" cx="28" cy="28" r="25" fill="none" stroke-width="2.5"/>
+            <circle class="ring-fill" id="ringFill" cx="28" cy="28" r="25" fill="none" stroke-width="2.5"/>
+        </svg>
+        <span class="arrow">↑</span>
+    </button>
+
+    <!-- Подключение JavaScript-модулей -->
+    <script src="./js/products.js"></script>
+    <script src="./js/card-template.js"></script>
+    <script src="./js/catalog-render.js"></script>
+    <script src="./js/lightbox.js"></script>
+    <script src="./js/modal.js"></script>
+    <script src="./js/color-swatches.js"></script>
+    <script src="./js/scroll-animations.js"></script>
+    <script src="./js/catalog-slider.js"></script>
+    <script src="./js/catalog-filter.js"></script>
+    <script src="./js/main.js"></script>
+    <script src="./js/awwwards-effects.js"></script>
+
+</body>
+</html>

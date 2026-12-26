@@ -1,6 +1,6 @@
 // ============================================
 // ПРЕ-РЕНДЕР КАТАЛОГА (SEO/GEO — задача 3.2 ТЗ)
-// Генерирует из products.json:
+// Источники: products.json, content/*.json и scripts/templates/.
 //   1) статические карточки товаров в index.html (маркеры prerender:cards) —
 //      fallback для поисковых и ИИ-краулеров без JS; клиентский рендер
 //      перерисовывает грид после загрузки, поэтому расхождений не бывает;
@@ -14,6 +14,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { renderSite } from './render-site.mjs';
+import validateProducts from './validate-products.cjs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -26,7 +28,10 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = 'https://laralion.duckdns.org';
 
 const data = JSON.parse(readFileSync(join(ROOT, 'products.json'), 'utf8'));
-const products = (Array.isArray(data.products) ? data.products : [])
+validateProducts(data.products);
+const site = renderSite(ORIGIN);
+const { settings, contacts } = site;
+const products = data.products
     .filter((p) => p && p.published !== false);
 
 // Guard: при битом/пустом products.json останавливаемся с ошибкой,
@@ -74,7 +79,7 @@ const buildProduct = (product) => {
         '@type': 'Product',
         name: String(product.name || ''),
         description: truncate(product.shortDescription || product.fullDescription, 300),
-        brand: { '@type': 'Brand', name: 'Lara Lion' }
+        brand: { '@type': 'Brand', name: settings.name }
     };
     const image = absAsset(firstImage(product));
     if (image) item.image = image;
@@ -112,8 +117,7 @@ const replaceBetween = (source, startMark, endMark, content) => {
     return source.slice(0, start + startMark.length) + content + source.slice(end);
 };
 
-const indexPath = join(ROOT, 'index.html');
-let html = readFileSync(indexPath, 'utf8');
+let html = site.html;
 
 const cardsHTML = products.map((p) => cardHTML(p, relAsset)).join('') + '\n                    ';
 html = replaceBetween(html, '<!-- prerender:cards:start -->', '<!-- prerender:cards:end -->', cardsHTML);
@@ -126,16 +130,16 @@ const jsonLdHTML = '\n    <script type="application/ld+json">\n'
     + '\n    </script>\n    ';
 html = replaceBetween(html, '<!-- prerender:jsonld:start -->', '<!-- prerender:jsonld:end -->', jsonLdHTML);
 
-writeFileSync(indexPath, html);
+
 
 // --- llms.txt ---
 const catalogLines = products.map((p) =>
     `- ${p.name} — ${p.price || 'цена по запросу'} — ${p.shortDescription || truncate(p.fullDescription, 120)}`
 ).join('\n');
 
-const llms = `# Lara Lion — премиальный домашний текстиль из варёного хлопка (Ярославль)
+const llms = `# ${settings.name} — премиальный домашний текстиль из варёного хлопка (${contacts.city})
 
-Ателье Lara Lion шьёт постельное бельё с рюшами и кружевом из 100% варёного
+Ателье ${settings.name} шьёт постельное бельё с рюшами и кружевом из 100% варёного
 хлопка, кухонный текстиль и продаёт ткани. Индивидуальный пошив по меркам
 заказчика (в среднем ~3 дня) и готовые комплекты. Фирменная подарочная
 упаковка включена в стоимость каждого комплекта.
@@ -146,19 +150,25 @@ const llms = `# Lara Lion — премиальный домашний текст
 ${catalogLines}
 
 ## Контакты
-- Адрес: 150030, Ярославль, проспект Фрунзе, 3, офис 511
-- Телефон: +7 906 639 41 70
-- Email: laralion@mail.ru
-- Режим работы: Пн–Пт 9:00–18:00, Сб–Вс по договорённости
-- Ozon: https://ozon.ru/s/lara-lion
-- Avito: https://www.avito.ru/user/a473e347f13379228ba139453378b361/profile
-- VK: https://vk.ru/creativeworkshop_yar
+- Адрес: ${contacts.postal}, ${contacts.city}, ${contacts.street}
+- Телефон: ${site.formattedPhone}
+- Email: ${contacts.email}
+- Режим работы: Пн–Пт ${site.startTime}–${site.endTime}, Сб–Вс ${contacts.weekend.replace("договоренности","договорённости")}
+- Ozon: ${contacts.ozon}
+- Avito: ${site.avito}
+- VK: ${contacts.vk}
 
 ## Услуги и доставка
 - Индивидуальный пошив постельного белья по размерам заказчика
 - Доставка: СДЭК, Почта России, Авито-доставка, службы маркетплейсов
 `;
 
-writeFileSync(join(ROOT, 'llms.txt'), llms);
+// Все проверки и рендер завершены до записи. Сохраняем окончания строк рабочей копии.
+for (const [file, body] of Object.entries({...site.outputs, 'index.html':html, 'llms.txt':llms})) {
+    const path = join(ROOT, file);
+    const previous = readFileSync(path, 'utf8');
+    const next = previous.includes('\r\n') ? body.replace(/\r?\n/g, '\r\n') : body;
+    if (previous !== next) writeFileSync(path, next);
+}
 
 console.log(`Пре-рендер готов: ${products.length} товаров (index.html, llms.txt).`);
