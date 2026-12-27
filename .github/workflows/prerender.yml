@@ -1,46 +1,108 @@
-# Повторяем сборку для каждого нового состояния main, включая параллельные правки.
-name: Prerender catalog
-
+name: Lara Lion release
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 permissions:
-  contents: write
-
-# Серия правок в Decap подряд = серия пушей: оставляем только свежайший run,
-# отменённый старый безопасен — новый пересобирает всё из полного снимка.
+  contents: read
 concurrency:
-  group: prerender
+  group: laralion-main
   cancel-in-progress: true
-
 jobs:
-  prerender:
-    runs-on: ubuntu-latest
+  build:
+    if: github.repository == 'amolkanov95/laralion' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      bundle: ${{ steps.bundle.outputs.name }}
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
-
-      - name: Smoke-тест общего шаблона карточки
-        # run: | — из-за «: » внутри строки команда не может быть plain-скаляром YAML
+      - name: Test and render
         run: |
-          node -e "const {cardHTML} = require('./js/card-template.js'); const d = require('./products.json'); const html = cardHTML(d.products[0], (p) => p); if (!html.includes('collection-card')) { throw new Error('card-template: разметка без collection-card'); }"
-
-      - name: Пре-рендер витрины
-        run: node scripts/prerender-catalog.mjs
-
-      - name: Коммит, если есть изменения
+          set -euo pipefail
+          /usr/bin/python3.12 -m venv "$RUNNER_TEMP/checks"
+          source "$RUNNER_TEMP/checks/bin/activate"
+          python -m pip install --only-binary=:all: --require-hashes -r /dev/stdin <<'LOCK'
+          beautifulsoup4==4.14.3 --hash=sha256:0918bfe44902e6ad8d57732ba310582e98da931428d231a5ecb9e7c703a735bb
+          PyYAML==6.0.3 --hash=sha256:ba1cc08a7ccde2d2ec775841541641e4548226580ab850948cbfda66a1befcdc
+          soupsieve==2.8.3 --hash=sha256:ed64f2ba4eebeab06cc4962affce381647455978ffc1e36bb79a545b91f45a95
+          typing_extensions==4.15.0 --hash=sha256:f0fa19c6845758ab08074a0cfa8b7aecb71c999ca73d62883bc25cc018c4e548
+          LOCK
+          node scripts/test-products.cjs
+          node scripts/test-oauth.mjs
+          node scripts/prerender-catalog.mjs
+          python -B scripts/test-site.py
+          mkdir "$RUNNER_TEMP/rendered"
+          cp --parents -- index.html llms.txt 404.html site.webmanifest css/header.css "$RUNNER_TEMP/rendered/"
+      - id: bundle
+        run: echo "name=rendered-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ steps.bundle.outputs.name }}
+          path: ${{ runner.temp }}/rendered
+          if-no-files-found: error
+          retention-days: 1
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      checks: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.build.outputs.bundle }}
+          path: ${{ runner.temp }}/rendered
+      - name: Promote verified commit
+        shell: bash
+        env:
+          CHECK_TOKEN: ${{ github.token }}
         run: |
-          git add -- index.html llms.txt 404.html site.webmanifest css/header.css
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          files=(index.html llms.txt 404.html site.webmanifest css/header.css)
+          for file in "${files[@]}"; do
+            src="$RUNNER_TEMP/rendered/$file"
+            test -f "$src" && test ! -L "$src" || exit 1
+            test "$(wc -c < "$src")" -le 10485760
+            test "$(git ls-tree HEAD -- "$file" | cut -d' ' -f1)" = 100644
+            git update-index --cacheinfo "100644,$(git hash-object -w --no-filters "$src"),$file"
+          done
           if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "chore: обновление витрины [bot]"
-            git push
-          else
-            echo "Изменений нет — статика актуальна."
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'chore: обновление витрины [bot]'
           fi
+          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          sha=$(git rev-parse HEAD)
+          git push origin HEAD:refs/heads/main
+          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$sha"
+          RELEASE_SHA="$sha" node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const {GITHUB_REPOSITORY: repo, RELEASE_SHA: sha, CHECK_TOKEN: token} = process.env;
+          assert.equal(repo, 'amolkanov95/laralion');
+          assert.match(sha, /^[a-f0-9]{40}$/);
+          const name = 'laralion/release-verified';
+          const response = await fetch('https://api.github.com/repos/' + repo + '/check-runs', {
+            method:'POST', redirect:'error',
+            headers:{Authorization:'Bearer ' + token, Accept:'application/vnd.github+json',
+              'Content-Type':'application/json','User-Agent':'laralion-publish'},
+            body: JSON.stringify({name,head_sha:sha,status:'completed',conclusion:'success'})
+          });
+          assert.equal(response.status, 201);
+          const result = await response.json();
+          assert.equal(result.app.id, 15368);
+          assert.equal(result.head_sha, sha);
+          assert.equal(result.conclusion, 'success');
+          JS
+          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$sha"
+          git push origin HEAD:refs/heads/site-ready
