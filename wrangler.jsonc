@@ -1,19 +1,20 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "laralion",
-  "compatibility_date": "2026-06-06",
-  "observability": {
-    "enabled": true
-  },
-  // Серверная логика Worker (OAuth-эндпоинты /api/auth и /api/callback).
   "main": "worker.js",
-  // Статический сайт раздаётся из корня репозитория; binding ASSETS
-  // позволяет worker.js отдавать файлы для всех не-/api запросов.
-  "assets": {
-    "directory": ".",
-    "binding": "ASSETS"
+  "compatibility_date": "2026-06-06",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "ADMIN_ORIGIN": "https://admin.laralion.duckdns.org"
   },
-  "compatibility_flags": [
-    "nodejs_compat"
-  ]
+  "observability": {
+    "enabled": false,
+    "logs": {
+      "invocation_logs": false,
+      "enabled": false
+    },
+    "traces": {
+      "enabled": false
+    }
+  }
 }

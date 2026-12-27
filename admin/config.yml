@@ -6,6 +6,9 @@
 # Каталог хранится в products.json, остальные разделы в content/*.json.
 # ============================================
 
+site_url: https://laralion.duckdns.org
+display_url: https://laralion.duckdns.org
+
 backend:
   name: github
   repo: amolkanov95/laralion
